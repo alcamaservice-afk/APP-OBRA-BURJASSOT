@@ -1,0 +1,21 @@
+{
+  "name": "Casa Burjassot - Trabajos de Obra",
+  "short_name": "Obra Burjassot",
+  "description": "Gestión de trabajos pendientes, fotos múltiples y seguimiento de obra para Casa Burjassot.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#0070c0",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
