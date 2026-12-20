@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Casa Burjassot · Trabajos pendientes</title>
+  <meta name="theme-color" content="#0070c0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Obra Burjassot">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css?v=2.0">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-main">
+      <div>
+        <h1>Casa Burjassot · Trabajos <span class="ver-badge">v2.0</span></h1>
+        <p id="sync-caption">Para Raúl y Yoendi · toca una foto para ampliarla</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh" class="btn-icon" title="Actualizar datos">🔄</button>
+        <button id="btn-share" class="btn-icon" title="Copiar o enviar resumen por WhatsApp">📤</button>
+        <button id="lk" class="btn-lock">🔒 Editar</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="filters-bar">
+    <!-- Búsqueda rápida -->
+    <div class="search-wrap">
+      <span class="search-ico">🔍</span>
+      <input type="text" id="search-input" placeholder="Buscar trabajo, zona, oficio o tienda..." autocomplete="off">
+      <button id="search-clear" class="search-clear" title="Borrar búsqueda">✕</button>
+    </div>
+
+    <!-- Agrupación y vista -->
+    <div class="row" id="vw"></div>
+
+    <!-- Pills de Oficio -->
+    <div class="row pills-scroll" id="fl"></div>
+
+    <!-- Filtros avanzados combinables -->
+    <div class="filter-grid">
+      <select id="filter-zona" title="Filtrar por Zona">
+        <option value="">📍 Todas las zonas</option>
+      </select>
+
+      <select id="filter-estado" title="Filtrar por Estado">
+        <option value="">🔄 Todos los estados</option>
+        <option value="pendientes">⏳ Pendientes</option>
+        <option value="hechos">✅ Hechos</option>
+      </select>
+
+      <select id="filter-acordado" title="Filtrar por Acuerdo">
+        <option value="">🤝 Acuerdo: Todos</option>
+        <option value="si">✅ Ya acordado</option>
+        <option value="no">⏳ Por acordar</option>
+      </select>
+
+      <select id="filter-tienda" title="Filtrar por Tienda">
+        <option value="">🏪 Todas las tiendas</option>
+      </select>
+
+      <select id="filter-foto" title="Filtrar por Fotos">
+        <option value="">📷 Fotos: Todas</option>
+        <option value="con">🖼️ Con fotos</option>
+        <option value="sin">🚫 Sin fotos</option>
+      </select>
+
+      <select id="sort-by" title="Ordenar trabajos">
+        <option value="pending-first">⏳ Pendientes primero</option>
+        <option value="alpha">🔤 Alfabético (A - Z)</option>
+        <option value="zona">📍 Por zona</option>
+        <option value="oficio">👷 Por oficio</option>
+      </select>
+    </div>
+
+    <div class="summary-row">
+      <div id="sm">Cargando…</div>
+      <button id="btn-reset-filters" class="btn-reset" style="display:none;">🔄 Limpiar filtros</button>
+    </div>
+  </nav>
+
+  <main id="m"></main>
+
+  <button class="pr" id="add" title="Añadir nuevo trabajo">＋ Añadir</button>
+
+  <!-- Lightbox multi-foto -->
+  <div class="ov" id="lb">
+    <div class="lb-topbar">
+      <span id="lb-counter" class="lb-counter"></span>
+      <span id="lb-title" class="lb-title"></span>
+      <div class="lb-top-actions">
+        <a id="lb-open-hd" href="#" target="_blank" rel="noopener noreferrer" class="lb-btn-link" title="Abrir imagen original">🔗 HD</a>
+        <button id="lb-close" class="lb-close" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div class="lb-stage">
+      <button id="lb-prev" class="lb-nav lb-prev" aria-label="Anterior">‹</button>
+      <img id="li" alt="Foto ampliada">
+      <button id="lb-next" class="lb-nav lb-next" aria-label="Siguiente">›</button>
+    </div>
+    <div id="lb-thumbs" class="lb-thumbs"></div>
+  </div>
+
+  <!-- Modal Añadir / Editar trabajo -->
+  <div class="ov" id="md">
+    <div class="sh">
+      <div class="sh-head">
+        <b id="mt">Nuevo trabajo</b>
+        <button type="button" class="btn-close-sh" id="btn-close-md">✕</button>
+      </div>
+
+      <label for="ft">Título *</label>
+      <input type="text" id="ft" placeholder="Ej. Colocar grifo terraza, pintar techo...">
+
+      <div class="form-2col">
+        <div>
+          <label for="fz">Zona</label>
+          <input type="text" id="fz" list="dz" placeholder="Salón, Cocina, Baño 1...">
+          <datalist id="dz"></datalist>
+        </div>
+        <div>
+          <label for="fo">Oficio</label>
+          <input type="text" id="fo" list="do" placeholder="Fontanería, Obra...">
+          <datalist id="do"></datalist>
+        </div>
+      </div>
+
+      <label for="ftienda">Tienda / Negocio <small>(opcional)</small></label>
+      <input type="text" id="ftienda" list="dtienda" placeholder="Brico Depôt, Leroy Merlin, IKEA, Electro Depot...">
+      <datalist id="dtienda">
+        <option value="Brico Depôt">
+        <option value="Leroy Merlin">
+        <option value="IKEA">
+        <option value="Electro Depot">
+        <option value="Bauhaus">
+        <option value="Obramat">
+        <option value="Amazon">
+        <option value="JYSK">
+      </datalist>
+
+      <div class="checks-row">
+        <label class="chk-inline"><input type="checkbox" id="fa"> Ya acordado</label>
+        <label class="chk-inline"><input type="checkbox" id="fh"> Hecho</label>
+      </div>
+
+      <label>Fotos <small id="photo-count-label">(puedes añadir varias)</small></label>
+      <div class="row">
+        <button type="button" id="btn-cam">📷 Cámara</button>
+        <button type="button" id="btn-gal">🖼️ Galería (varias)</button>
+        <button type="button" class="dg" id="btn-clear-photos">🗑️ Quitar todas</button>
+      </div>
+      <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+      <input type="file" id="gal" accept="image/*" multiple hidden>
+
+      <div id="pv-grid" class="pv-grid"></div>
+
+      <div class="row modal-footer">
+        <span>
+          <button type="button" class="pr" id="btn-save">Guardar</button>
+          <button type="button" id="btn-cancel-md">Cancelar</button>
+        </span>
+        <button type="button" class="dg" id="bdel">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Compartir -->
+  <div class="ov" id="md-share">
+    <div class="sh">
+      <div class="sh-head">
+        <b>Compartir trabajos filtrados</b>
+        <button type="button" class="btn-close-sh" id="btn-close-share">✕</button>
+      </div>
+      <p style="font-size:.88rem;color:var(--mu);margin:8px 0 12px;">
+        Envía o copia la lista de los trabajos que tienes filtrados actualmente en pantalla.
+      </p>
+      <div class="share-actions">
+        <button type="button" class="pr" id="btn-wa" style="width:100%">💬 Enviar por WhatsApp</button>
+        <button type="button" id="btn-copy" style="width:100%">📋 Copiar texto al portapapeles</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="app.js?v=2.0"></script>
+</body>
+</html>
