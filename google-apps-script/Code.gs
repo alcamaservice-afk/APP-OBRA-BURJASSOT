@@ -11,10 +11,24 @@
 
 const FOTOS_FOLDER_ID = '1OL2IBI2OeGSyI5oNxsyWF_XiUMRqH8Ew'; // Casa Burjassot - Fotos
 const DEFAULT_PIN_PROP = 'EDIT_PIN';
+const FALLBACK_PIN = '5113';
 
 function getEditPin_() {
-  const props = PropertiesService.getScriptProperties();
-  return props.getProperty(DEFAULT_PIN_PROP) || props.getProperty('PIN') || '';
+  var props = PropertiesService.getScriptProperties();
+  return props.getProperty(DEFAULT_PIN_PROP) || props.getProperty('PIN') || FALLBACK_PIN;
+}
+
+function setup() {
+  PropertiesService.getScriptProperties().setProperty(DEFAULT_PIN_PROP, FALLBACK_PIN);
+  return 'OK';
+}
+
+function normHeader_(h) {
+  return String(h || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
 }
 
 function assertPin_(pin) {
@@ -34,14 +48,13 @@ function checkPin(pin) {
 }
 
 function getTrabajosSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheets = ss.getSheets();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = ss.getSheets();
   for (var i = 0; i < sheets.length; i++) {
     var s = sheets[i];
     if (s.getLastRow() >= 1) {
-      var headers = s.getRange(1, 1, 1, Math.max(1, s.getLastColumn())).getValues()[0]
-        .map(function (h) { return String(h || '').trim().toLowerCase(); });
-      if (headers.indexOf('titulo') !== -1) return s;
+      var headers = s.getRange(1, 1, 1, Math.max(1, s.getLastColumn())).getValues()[0].map(normHeader_);
+      if (headers.indexOf('titulo') !== -1 || headers.indexOf('trabajo') !== -1) return s;
     }
   }
   return ss.getSheetByName('Trabajos') || sheets[0];
@@ -52,12 +65,15 @@ function getHeaderMap_(sheet, ensureCols) {
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var map = {};
   for (var c = 0; c < headers.length; c++) {
-    var key = String(headers[c] || '').trim().toLowerCase();
+    var key = normHeader_(headers[c]);
     if (key) map[key] = c;
+  }
+  if (map.titulo === undefined && map.trabajo !== undefined) {
+    map.titulo = map.trabajo;
   }
   if (ensureCols && ensureCols.length) {
     for (var i = 0; i < ensureCols.length; i++) {
-      var req = String(ensureCols[i]).toLowerCase();
+      var req = normHeader_(ensureCols[i]);
       if (map[req] === undefined) {
         var newColIdx = sheet.getLastColumn();
         sheet.getRange(1, newColIdx + 1).setValue(req);
@@ -141,6 +157,16 @@ function getData() {
   return out;
 }
 
+function findRowById_(rows, map, id) {
+  var target = String(id || '').trim();
+  if (!target) return -1;
+  for (var r = 0; r < rows.length; r++) {
+    var rowId = map.id !== undefined ? String(rows[r][map.id] || '').trim() : '';
+    if ((rowId || String(r + 2)) === target) return r;
+  }
+  return -1;
+}
+
 function toggleHecho(pin, id, checked) {
   assertPin_(pin);
   var sheet = getTrabajosSheet_();
@@ -148,18 +174,13 @@ function toggleHecho(pin, id, checked) {
   if (lastRow < 2) return [];
 
   var hm = getHeaderMap_(sheet, ['hecho']);
-  var map = hm.map;
-  var idCol = map.id !== undefined ? map.id : 0;
   var rows = sheet.getRange(2, 1, lastRow - 1, hm.totalCols).getValues();
+  var r = findRowById_(rows, hm.map, id);
+  if (r === -1) throw new Error('Trabajo no encontrado: ' + id);
 
-  for (var r = 0; r < rows.length; r++) {
-    if (String(rows[r][idCol] || '').trim() === String(id || '').trim()) {
-      sheet.getRange(r + 2, map.hecho + 1).setValue(!!checked);
-      SpreadsheetApp.flush();
-      return getData();
-    }
-  }
-  throw new Error('Trabajo no encontrado: ' + id);
+  sheet.getRange(r + 2, hm.map.hecho + 1).setValue(!!checked);
+  SpreadsheetApp.flush();
+  return getData();
 }
 
 function deleteTarea(pin, id) {
@@ -169,17 +190,13 @@ function deleteTarea(pin, id) {
   if (lastRow < 2) return [];
 
   var hm = getHeaderMap_(sheet, []);
-  var idCol = hm.map.id !== undefined ? hm.map.id : 0;
   var rows = sheet.getRange(2, 1, lastRow - 1, hm.totalCols).getValues();
+  var r = findRowById_(rows, hm.map, id);
+  if (r === -1) throw new Error('Trabajo no encontrado: ' + id);
 
-  for (var r = 0; r < rows.length; r++) {
-    if (String(rows[r][idCol] || '').trim() === String(id || '').trim()) {
-      sheet.deleteRow(r + 2);
-      SpreadsheetApp.flush();
-      return getData();
-    }
-  }
-  throw new Error('Trabajo no encontrado: ' + id);
+  sheet.deleteRow(r + 2);
+  SpreadsheetApp.flush();
+  return getData();
 }
 
 function uploadBase64Photo_(base64Data, titlePrefix) {
@@ -212,12 +229,10 @@ function saveTarea(pin, tarea, newPhotosInput) {
 
     if (tarea.id && lastRow >= 2) {
       var rows = sheet.getRange(2, 1, lastRow - 1, hm.totalCols).getValues();
-      for (var r = 0; r < rows.length; r++) {
-        if (String(rows[r][map.id] || '').trim() === String(tarea.id).trim()) {
-          targetRowIdx = r + 2;
-          existingRow = rows[r].slice();
-          break;
-        }
+      var foundIdx = findRowById_(rows, map, tarea.id);
+      if (foundIdx !== -1) {
+        targetRowIdx = foundIdx + 2;
+        existingRow = rows[foundIdx].slice();
       }
     }
 
