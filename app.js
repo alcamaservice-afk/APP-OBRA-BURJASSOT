@@ -2,7 +2,7 @@
   'use strict';
 
   // URL Web App Google Apps Script di "Casa Burjassot - Trabajos"
-  const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxHFFq_0NgVe39LPTGyHZsRT1LwM2oC8YroJSJNuB83vPnKivbtycqs4VBokSDlR5-ynw/exec';
+  const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwUBHQ4fgxVH3Uo_bze2283qnohm_yKac2jogsPh9lRH7sbN1lC8Qt7IkXrFgTkgZwM/exec';
   const STORAGE_CACHE_KEY = 'obra_burjassot_cache_v2';
   const BASE_OFICIOS = ['Fontanería', 'Electricidad', 'Carpintería', 'Obra', 'Pintura'];
   const BASE_TIENDAS = ['Brico Depôt', 'Leroy Merlin', 'IKEA', 'Electro Depot', 'Bauhaus', 'Obramat', 'Amazon', 'JYSK'];
@@ -779,7 +779,7 @@
   function setupPWA() {
     if ('serviceWorker' in navigator && !hasGasBridge()) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=2.0', { updateViaCache: 'none' }).then(reg => reg.update()).catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=2.1', { updateViaCache: 'none' }).then(reg => reg.update()).catch(() => {});
       });
     }
   }
